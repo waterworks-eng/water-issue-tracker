@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CITIZEN
+  TECHNICIAN
+  ADMIN
+}
+
+enum IssueCategory {
+  BOREHOLE
+  BURST_PIPE
+  BLOCKED_DRAINAGE
+  WATER_QUALITY
+  VALVE_LEAK
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum IssueStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role     @default(CITIZEN)
+  ward         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  reportedIssues IssueReport[]  @relation("ReportedIssues")
+  assignedIssues IssueReport[]  @relation("AssignedIssues")
+  upvotes        IssueUpvote[]
+  repairLogs     RepairLog[]
+  dispatchSlots  DispatchSlot[]
+  ratings        RepairRating[]
+}
+
+model IssueReport {
+  id             String        @id @default(uuid())
+  title          String
+  description    String
+  category       IssueCategory
+  severity       Severity      @default(MEDIUM)
+  status         IssueStatus   @default(OPEN)
+  locationText   String
+  ward           String
+  upvoteCount    Int           @default(0)
+  slaDeadline    DateTime
+  resolvedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  reporterId     String
+  reporter       User          @relation("ReportedIssues", fields: [reporterId], references: [id])
+
+  assignedTechId String?
+  assignedTech   User?         @relation("AssignedIssues", fields: [assignedTechId], references: [id])
+
+  upvotes        IssueUpvote[]
+  repairLogs     RepairLog[]
+  dispatchSlots  DispatchSlot[]
+  ratings        RepairRating[]
+
+  @@index([ward, status])
+  @@index([severity, upvoteCount])
+}
+
+model IssueUpvote {
+  id        String      @id @default(uuid())
+  createdAt DateTime    @default(now())
+
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  issueId   String
+  issue     IssueReport @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, issueId])
+}
+
+model RepairLog {
+  id          String      @id @default(uuid())
+  statusAfter IssueStatus
+  note        String
+  createdAt   DateTime    @default(now())
+
+  issueId     String
+  issue       IssueReport @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  authorId    String
+  author      User        @relation(fields: [authorId], references: [id])
+}
+
+model DispatchSlot {
+  id           String      @id @default(uuid())
+  date         String      // YYYY-MM-DD for clean day-level queries
+  startTime    String      // HH:mm (24h format, e.g., "09:00")
+  endTime      String      // HH:mm (24h format, e.g., "11:00")
+  createdAt    DateTime    @default(now())
+
+  technicianId String
+  technician   User        @relation(fields: [technicianId], references: [id])
+
+  issueId      String
+  issue        IssueReport @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@index([technicianId, date])
+}
+
+model RepairRating {
+  id        String      @id @default(uuid())
+  score     Int         // 1 to 5
+  comment   String?
+  createdAt DateTime    @default(now())
+
+  issueId   String
+  issue     IssueReport @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, issueId])
+}
