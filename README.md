@@ -24,11 +24,10 @@ assign technicians, while technicians update repair statuses and notes.
 - Authentication: JWT and role-based access control
 
 ## Team
-
-- Member 1: Backend Lead
-- Member 2: Frontend Lead
-- Member 3: Team Lead / QA & Deployment
-
+## Team Members
+1, Abdiaziz Suleiman | Backend Lead 
+2, Weyne Onzere | Frontend Lead
+3,Tshidi Malope | Team Lead, QA & Deployment 
 ## Features
 
 - Citizen issue reporting
