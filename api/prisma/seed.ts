@@ -4,6 +4,10 @@ import * as bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Refusing to seed demo accounts in production');
+  }
+
   const passwordHash = await bcrypt.hash('Password123!', 10);
 
   // 1. Seed Users across all 3 roles
