@@ -73,23 +73,23 @@ export function LoginPage() {
             <button
               type="button"
               className="btn btn-outline btn-sm"
-              onClick={() => quickLogin('citizen@example.com', '/issues')}
+              onClick={() => quickLogin('citizen1@majiwatch.org', '/issues')}
             >
-              Citizen (Amina)
+              Citizen
             </button>
             <button
               type="button"
               className="btn btn-outline btn-sm"
-              onClick={() => quickLogin('tech@example.com', '/workbench')}
+              onClick={() => quickLogin('tech1@majiwatch.org', '/workbench')}
             >
-              Technician (Brian)
+              Technician
             </button>
             <button
               type="button"
               className="btn btn-outline btn-sm"
-              onClick={() => quickLogin('admin@example.com', '/issues')}
+              onClick={() => quickLogin('admin@majiwatch.org', '/issues')}
             >
-              Admin (Grace)
+              Admin
             </button>
           </div>
         </div>
