@@ -1,0 +1,159 @@
+.admin-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.admin-stat svg {
+  color: var(--primary);
+}
+
+.admin-stat span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.admin-stat strong {
+  font-size: 1.9rem;
+  line-height: 1.2;
+}
+
+.admin-sla-panel {
+  margin-bottom: 1.5rem;
+}
+
+.admin-sla-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-alert-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.admin-sla-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.admin-sla-alert > div {
+  display: grid;
+  gap: 0.2rem;
+  flex: 1;
+}
+
+.admin-sla-alert > div span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.admin-sla-alert.overdue {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.admin-sla-alert.due-soon {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.admin-triage-section {
+  margin-top: 1.5rem;
+}
+
+.admin-issue-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.admin-issue-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.admin-issue-card > p {
+  line-height: 1.5;
+}
+
+.admin-issue-meta {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.admin-sla-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+}
+
+.admin-sla-label.overdue {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.admin-sla-label.due-soon {
+  color: #92400e;
+  font-weight: 700;
+}
+
+.admin-sla-label.on-track {
+  color: #047857;
+}
+
+.admin-control-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.6rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.admin-control-group .field > span {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-dashboard-note {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1.5rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .admin-control-group {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-control-group button {
+    width: 100%;
+  }
+
+  .admin-sla-alert {
+    flex-wrap: wrap;
+  }
+}

@@ -7,6 +7,7 @@ import { HomePage } from './pages/HomePage';
 import { IssueFeedPage } from './pages/IssueFeedPage';
 import { IssueDetailPage } from './pages/IssueDetailPage';
 import { TechnicianWorkbenchPage } from './pages/TechnicianWorkbenchPage';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
 export function App() {
   return (
@@ -45,6 +46,14 @@ export function App() {
             element={
               <ProtectedRoute allowedRoles={['TECHNICIAN', 'ADMIN']}>
                 <TechnicianWorkbenchPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <AdminDashboardPage />
               </ProtectedRoute>
             }
           />
