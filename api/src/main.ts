@@ -11,6 +11,18 @@ async function bootstrap() {
       transform: true,
     }),
   );
+  const origins = (
+    process.env.WEB_ORIGINS ??
+    'http://localhost:5173,http://127.0.0.1:5173'
+  )
+    .split(',')
+    .map((origin) => origin.trim());
+
+  app.enableCors({ origin: origins });
   await app.listen(process.env.PORT ?? 3000);
 }
-bootstrap();
+
+void bootstrap().catch((error: unknown) => {
+  console.error('API startup failed:', error);
+  process.exitCode = 1;
+});
