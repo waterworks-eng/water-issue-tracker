@@ -25,9 +25,9 @@ assign technicians, while technicians update repair statuses and notes.
 
 ## Team
 ## Team Members
-1, Abdiaziz Suleiman | Backend Lead 
-2, Weyne Onzere | Frontend Lead
-3,Tshidi Malope | Team Lead, QA & Deployment 
+1, Abdiaziz Suleiman - Backend Lead 
+2, Weyne Onzere - Frontend Lead
+3,Tshidi Malope - Team Lead, QA & Deployment 
 ## Features
 
 - Citizen issue reporting
