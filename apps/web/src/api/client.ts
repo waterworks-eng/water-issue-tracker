@@ -14,7 +14,8 @@ import type {
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:3000';
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
+const USE_MOCK =
+  (import.meta.env.VITE_USE_MOCKS ?? import.meta.env.VITE_USE_MOCK) === 'true';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -32,23 +33,23 @@ apiClient.interceptors.request.use((config) => {
 });
 
 const MOCK_USERS: Record<string, User> = {
-  'citizen@example.com': {
+  'citizen1@majiwatch.org': {
     id: 'user-citizen-1',
-    email: 'citizen@example.com',
+    email: 'citizen1@majiwatch.org',
     name: 'Amina Kamau',
     role: 'CITIZEN',
     ward: 'Ward 1 - Central',
   },
-  'tech@example.com': {
+  'tech1@majiwatch.org': {
     id: 'user-tech-1',
-    email: 'tech@example.com',
+    email: 'tech1@majiwatch.org',
     name: 'Brian Ochieng',
     role: 'TECHNICIAN',
     ward: 'Ward 1 - Central',
   },
-  'admin@example.com': {
+  'admin@majiwatch.org': {
     id: 'user-admin-1',
-    email: 'admin@example.com',
+    email: 'admin@majiwatch.org',
     name: 'Grace Wanjiku',
     role: 'ADMIN',
     ward: 'Ward 1 - Central',

@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: water-issue-tracker-api
+    runtime: node
+    plan: free
+    rootDir: api
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && npm run start:prod
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: water-issue-tracker-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEB_ORIGINS
+        value: https://water-issue-tracker-web.onrender.com
+
+  - type: web
+    name: water-issue-tracker-web
+    runtime: static
+    rootDir: apps/web
+    buildCommand: npm ci --include=dev && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://water-issue-tracker-api.onrender.com
+      - key: VITE_USE_MOCKS
+        value: 'false'
+      - key: VITE_ENABLE_DEMO_LOGIN
+        value: 'false'
+
+databases:
+  - name: water-issue-tracker-db
+    databaseName: water_issue_tracker
+    user: water_issue_tracker
+    plan: free
