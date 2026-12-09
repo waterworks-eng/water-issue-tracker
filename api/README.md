@@ -31,6 +31,28 @@
 $ npm install
 ```
 
+## Creating a technician account
+
+Only an authenticated administrator can create a technician. Send a `POST`
+request to `/auth/technicians` with the administrator's bearer token and a JSON
+body containing `name`, `email`, `password`, and `ward`. The response includes
+the user's internal UUID as `id` and the generated staff identifier as
+`technicianId` (for example, `TECH-0001`). Technician assignment accepts either
+identifier. In development, apply the Prisma migration with `npx prisma migrate dev` before using this endpoint.
+
+```http
+POST /auth/technicians
+Authorization: Bearer <admin-access-token>
+Content-Type: application/json
+
+{
+  "name": "Sam Technician",
+  "email": "sam@example.com",
+  "password": "a-secure-password",
+  "ward": "Galbet"
+}
+```
+
 ## Compile and run the project
 
 ```bash
