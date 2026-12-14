@@ -18,12 +18,30 @@ export type IssueStatus =
 
 export interface User {
   id: string;
+  technicianId?: string | null;
   email: string;
   name: string;
   role: Role;
   ward: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface TechnicianSummary {
+  id: string;
+  technicianId: string;
+  email: string;
+  name: string;
+  role: 'TECHNICIAN';
+  ward: string;
+  createdAt?: string;
+}
+
+export interface CreateTechnicianPayload {
+  email: string;
+  password: string;
+  name: string;
+  ward: string;
 }
 
 export interface RepairLog {
@@ -74,7 +92,7 @@ export interface IssueReport {
   reporterId: string;
   reporter?: Pick<User, 'id' | 'name' | 'ward'>;
   assignedTechId?: string | null;
-  assignedTech?: Pick<User, 'id' | 'name' | 'ward'> | null;
+  assignedTech?: Pick<User, 'id' | 'name' | 'ward' | 'technicianId'> | null;
   repairLogs?: RepairLog[];
   dispatchSlots?: DispatchSlot[];
   ratings?: RepairRating[];

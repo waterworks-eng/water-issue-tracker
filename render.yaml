@@ -17,7 +17,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: WEB_ORIGINS
-        value: https://water-issue-tracker-web.onrender.com
+        value: https://water-issue-tracker-web-vukf.onrender.com
 
   - type: web
     name: water-issue-tracker-web

@@ -2,12 +2,14 @@ import axios from 'axios';
 import type {
   AssignTechnicianPayload,
   AuthResponse,
+  CreateTechnicianPayload,
   CreateIssuePayload,
   CreateRatingPayload,
   IssueFilters,
   IssueReport,
   RepairLog,
   RepairRating,
+  TechnicianSummary,
   UpdateIssueStatusPayload,
   User,
 } from '../types';
@@ -42,6 +44,7 @@ const MOCK_USERS: Record<string, User> = {
   },
   'tech1@majiwatch.org': {
     id: 'user-tech-1',
+    technicianId: 'TECH-0001',
     email: 'tech1@majiwatch.org',
     name: 'Brian Ochieng',
     role: 'TECHNICIAN',
@@ -85,6 +88,7 @@ let MOCK_ISSUES: IssueReport[] = [
     assignedTechId: 'user-tech-1',
     assignedTech: {
       id: 'user-tech-1',
+      technicianId: 'TECH-0001',
       name: 'Brian Ochieng',
       ward: 'Ward 1 - Central',
     },
@@ -193,7 +197,7 @@ function getCurrentMockUser(): User {
       // Fall back to default citizen mock user
     }
   }
-  return MOCK_USERS['citizen@example.com'];
+  return MOCK_USERS['citizen1@majiwatch.org'];
 }
 
 function defaultSlaForSeverity(severity: CreateIssuePayload['severity']): string {
@@ -258,6 +262,60 @@ export const apiService = {
     const { data } = await apiClient.post<AuthResponse>(
       '/auth/register',
       payload
+    );
+    return data;
+  },
+
+  async getTechnicians(): Promise<TechnicianSummary[]> {
+    if (USE_MOCK) {
+      return Object.values(MOCK_USERS)
+        .filter(
+          (user): user is User & { technicianId: string; role: 'TECHNICIAN' } =>
+            user.role === 'TECHNICIAN' && Boolean(user.technicianId),
+        )
+        .map((user) => ({
+          id: user.id,
+          technicianId: user.technicianId,
+          email: user.email,
+          name: user.name,
+          role: 'TECHNICIAN',
+          ward: user.ward,
+          createdAt: user.createdAt,
+        }));
+    }
+
+    const { data } =
+      await apiClient.get<TechnicianSummary[]>('/auth/technicians');
+    return data;
+  },
+
+  async createTechnician(
+    payload: CreateTechnicianPayload,
+  ): Promise<TechnicianSummary> {
+    if (USE_MOCK) {
+      const email = payload.email.trim().toLowerCase();
+      if (MOCK_USERS[email]) {
+        throw new Error('Email is already registered');
+      }
+
+      const technicianCount = Object.values(MOCK_USERS).filter(
+        (user) => user.role === 'TECHNICIAN',
+      ).length;
+      const technician: TechnicianSummary = {
+        id: `user-tech-${Date.now()}`,
+        technicianId: `TECH-${String(technicianCount + 1).padStart(4, '0')}`,
+        email,
+        name: payload.name,
+        role: 'TECHNICIAN',
+        ward: payload.ward,
+      };
+      MOCK_USERS[email] = technician;
+      return technician;
+    }
+
+    const { data } = await apiClient.post<TechnicianSummary>(
+      '/auth/technicians',
+      payload,
     );
     return data;
   },
@@ -436,6 +494,15 @@ export const apiService = {
     if (USE_MOCK) {
       await new Promise((resolve) => setTimeout(resolve, 200));
       const adminUser = getCurrentMockUser();
+      const technician = Object.values(MOCK_USERS).find(
+        (user) =>
+          user.role === 'TECHNICIAN' &&
+          (user.id === payload.technicianId ||
+            user.technicianId === payload.technicianId),
+      );
+      if (!technician) {
+        throw new Error('Technician not found');
+      }
       const timestamp = new Date().toISOString();
 
       MOCK_ISSUES = MOCK_ISSUES.map((issue) => {
@@ -457,14 +524,12 @@ export const apiService = {
         return {
           ...issue,
           status: 'ASSIGNED',
-          assignedTechId: payload.technicianId,
+          assignedTechId: technician.id,
           assignedTech: {
-            id: payload.technicianId,
-            name:
-              payload.technicianId === 'user-tech-1'
-                ? 'Brian Ochieng'
-                : 'Assigned Technician',
-            ward: issue.ward,
+            id: technician.id,
+            technicianId: technician.technicianId,
+            name: technician.name,
+            ward: technician.ward,
           },
           dispatchSlots: [
             ...(issue.dispatchSlots || []),
@@ -474,7 +539,7 @@ export const apiService = {
               startTime: payload.startTime,
               endTime: payload.endTime,
               createdAt: timestamp,
-              technicianId: payload.technicianId,
+              technicianId: technician.id,
               issueId: issue.id,
             },
           ],

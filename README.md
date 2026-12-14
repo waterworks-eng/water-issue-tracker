@@ -100,15 +100,34 @@ assign technicians, while technicians update repair statuses and notes.
 # Admin issue page
 ![Admin issue page](apps/web/Assets/Adminissuepage.png)
 
+## Tests
+
+The API uses Jest for unit tests and Jest/Supertest for HTTP end-to-end tests:
+
+```bash
+cd api
+npm run test -- --runInBand
+npm run test:e2e -- --runInBand
+```
+
+The unit tests cover authentication, role guards, issue filtering, upvotes, status changes, and dispatch assignment. The HTTP tests exercise registration, login, role-protected technician management, issue reporting, upvoting, status changes, dispatch, and rating. E2E tests replace Prisma with an in-memory test adapter; they do not write to the configured or production database. A separate PostgreSQL migration/integration test is not currently configured.
+
 ## Deployment
 
-### Render 
+### Render
 
-The root `render.yaml` defines a Render Blueprint for the API, frontend, and PostgreSQL database. In Render, create a Blueprint from this repository, review the services, and deploy. Render supplies the database connection and generates `JWT_SECRET`; the API applies Prisma migrations at startup. When the services are live, open the frontend URL and When the services are live, open the frontend URL and register a citizen account. Public registration creates citizen accounts only; it does not provide admin or technician access..
+The root `render.yaml` defines a Render Blueprint for the API, frontend, and PostgreSQL database. In Render, create a Blueprint from this repository, review the services, and deploy. Render supplies the database connection and generates `JWT_SECRET`; the API applies Prisma migrations at startup.
+
+#### Live application
+
+- **Frontend:** [https://water-issue-tracker-web-vukf.onrender.com](https://water-issue-tracker-web-vukf.onrender.com)
+- **Backend API:** [https://water-issue-tracker-api.onrender.com](https://water-issue-tracker-api.onrender.com)
+
+Open the frontend URL to use the application. The API root returns `Hello World!`; protected endpoints require authentication. Public registration creates citizen accounts only. Administrators create technician accounts from the admin dashboard; an initial administrator account must be provisioned separately.
 #### Demo/testing
 The Blueprint uses free plans for demonstration and testing. Free API services can sleep when idle, and the free Render PostgreSQL database expires after 30 days. Treat this setup as temporary: do not rely on it for durable production data.
 
-Admin and technician accounts: These staff accounts must be created separately by an authorized administrator using the project’s approved provisioning process. Do not select a staff role through public registration or use demo accounts on a production database. After provisioning, staff can sign in through the same frontend login page.
+Do not select a staff role through public registration or use demo accounts on a production database. After an administrator creates a technician account, the technician can sign in through the same frontend login page.
 #### Production
 - Upgrade the API service and PostgreSQL database to paid plans before using the app for production. The frontend is a static site and can generally remain on the free plan.
 - Configure and verify automated database backups using the options available for your database plan. Confirm the retention period, document how to restore a backup, and test the restore process periodically.
