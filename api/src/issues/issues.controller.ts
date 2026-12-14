@@ -16,6 +16,8 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { CreateIssueDto } from './dto/create-issue.dto';
 import { UpdateIssueDto } from './dto/update-issue.dto';
+import { AssignTechnicianDto } from './dto/assign-technician.dto';
+import { UpdateIssueStatusDto } from './dto/update-issue-status.dto';
 import { IssuesService } from './issues.service';
 
 @UseGuards(AuthGuard('jwt'), RolesGuard)
@@ -45,6 +47,35 @@ export class IssuesController {
   @Roles('CITIZEN', 'TECHNICIAN', 'ADMIN')
   findOne(@Param('id') id: string) {
     return this.issuesService.findOne(id);
+  }
+
+  @Post(':id/upvote')
+  @Roles('CITIZEN', 'TECHNICIAN', 'ADMIN')
+  upvote(
+    @Param('id') id: string,
+    @Req() req: { user: { userId: string } },
+  ) {
+    return this.issuesService.upvote(req.user.userId, id);
+  }
+
+  @Patch(':id/assign')
+  @Roles('ADMIN')
+  assignTechnician(
+    @Param('id') id: string,
+    @Req() req: { user: { userId: string } },
+    @Body() dto: AssignTechnicianDto,
+  ) {
+    return this.issuesService.assignTechnician(id, req.user.userId, dto);
+  }
+
+  @Patch(':id/status')
+  @Roles('TECHNICIAN', 'ADMIN')
+  updateStatus(
+    @Param('id') id: string,
+    @Req() req: { user: { userId: string } },
+    @Body() dto: UpdateIssueStatusDto,
+  ) {
+    return this.issuesService.updateStatus(id, req.user.userId, dto);
   }
 
   @Patch(':id')
