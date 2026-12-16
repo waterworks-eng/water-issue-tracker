@@ -38,6 +38,8 @@ enum IssueStatus {
 
 model User {
   id           String   @id @default(uuid())
+  /// Database trigger assigns TECH- IDs to technician accounts.
+  technicianId String?  @unique
   email        String   @unique
   passwordHash String
   name         String

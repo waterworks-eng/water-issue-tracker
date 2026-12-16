@@ -1,18 +1,25 @@
 
 import './AdminDashboardPage.css';
 import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import {
   AlertTriangle,
   ClipboardList,
   Clock3,
+  Plus,
   RefreshCw,
   Search,
   ShieldCheck,
   Users,
   Wrench,
 } from 'lucide-react';
-import { apiClient, apiService } from '../api/client';
-import type { IssueReport, IssueStatus } from '../types';
+import { apiService } from '../api/client';
+import type {
+  CreateTechnicianPayload,
+  IssueReport,
+  IssueStatus,
+  TechnicianSummary,
+} from '../types';
 
 type SlaKind =
   | 'overdue'
@@ -93,12 +100,39 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
+type DispatchDraft = {
+  technicianId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+};
+
+const emptyTechnicianForm: CreateTechnicianPayload = {
+  name: '',
+  email: '',
+  password: '',
+  ward: '',
+};
+
+function getDefaultDispatchDate(): string {
+  const date = new Date();
+  const localDate = new Date(
+    date.getTime() - date.getTimezoneOffset() * 60_000,
+  );
+  return localDate.toISOString().slice(0, 10);
+}
+
 export function AdminDashboardPage() {
   const [issues, setIssues] = useState<IssueReport[]>([]);
+  const [technicians, setTechnicians] = useState<TechnicianSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isCreatingTechnician, setIsCreatingTechnician] = useState(false);
   const [loadingError, setLoadingError] = useState('');
+  const [technicianError, setTechnicianError] = useState('');
   const [actionError, setActionError] = useState('');
   const [actionMessage, setActionMessage] = useState('');
+  const [technicianForm, setTechnicianForm] =
+    useState<CreateTechnicianPayload>(emptyTechnicianForm);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] =
@@ -107,8 +141,8 @@ export function AdminDashboardPage() {
 
   const [statusDrafts, setStatusDrafts] =
     useState<Record<string, IssueStatus>>({});
-  const [technicianDrafts, setTechnicianDrafts] =
-    useState<Record<string, string>>({});
+  const [dispatchDrafts, setDispatchDrafts] =
+    useState<Record<string, DispatchDraft>>({});
   const [savingIssueId, setSavingIssueId] = useState('');
 
   useEffect(() => {
@@ -131,6 +165,26 @@ export function AdminDashboardPage() {
       .finally(() => {
         if (active) {
           setIsLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    apiService
+      .getTechnicians()
+      .then((result) => {
+        if (active) setTechnicians(result);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setTechnicianError(
+            getErrorMessage(error, 'Could not load technicians.'),
+          );
         }
       });
 
@@ -208,10 +262,10 @@ export function AdminDashboardPage() {
     setSavingIssueId(issue.id);
 
     try {
-      const { data } = await apiClient.patch<IssueReport>(
-        `/issues/${issue.id}`,
-        { status },
-      );
+      const data = await apiService.updateIssueStatus(issue.id, {
+        status,
+        note: 'Status updated by an administrator.',
+      });
 
       setIssues((previous) =>
         previous.map((item) =>
@@ -235,13 +289,49 @@ export function AdminDashboardPage() {
     }
   };
 
-  const handleTechnicianAssignment = async (issue: IssueReport) => {
-    const technicianId = (
-      technicianDrafts[issue.id] ?? issue.assignedTechId ?? ''
-    ).trim();
+  const handleCreateTechnician = async (event: FormEvent) => {
+    event.preventDefault();
+    setTechnicianError('');
+    setActionError('');
+    setActionMessage('');
+    setIsCreatingTechnician(true);
 
-    if (!technicianId) {
-      setActionError('Enter an existing technician user ID first.');
+    try {
+      const technician = await apiService.createTechnician({
+        ...technicianForm,
+        name: technicianForm.name.trim(),
+        email: technicianForm.email.trim(),
+        ward: technicianForm.ward.trim(),
+      });
+      setTechnicians((previous) =>
+        [...previous, technician].sort((a, b) => a.name.localeCompare(b.name)),
+      );
+      setTechnicianForm(emptyTechnicianForm);
+      setActionMessage(
+        `Created technician ${technician.name} (${technician.technicianId}).`,
+      );
+    } catch (error) {
+      setActionError(
+        getErrorMessage(error, 'Could not create the technician account.'),
+      );
+    } finally {
+      setIsCreatingTechnician(false);
+    }
+  };
+
+  const getDispatchDraft = (issue: IssueReport): DispatchDraft =>
+    dispatchDrafts[issue.id] ?? {
+      technicianId: issue.assignedTech?.technicianId ?? '',
+      date: getDefaultDispatchDate(),
+      startTime: '09:00',
+      endTime: '11:00',
+    };
+
+  const handleTechnicianAssignment = async (issue: IssueReport) => {
+    const dispatch = getDispatchDraft(issue);
+
+    if (!dispatch.technicianId) {
+      setActionError('Select a technician first.');
       return;
     }
 
@@ -250,13 +340,7 @@ export function AdminDashboardPage() {
     setSavingIssueId(issue.id);
 
     try {
-      const { data } = await apiClient.patch<IssueReport>(
-        `/issues/${issue.id}`,
-        {
-          assignedTechId: technicianId,
-          status: 'ASSIGNED',
-        },
-      );
+      const data = await apiService.assignTechnician(issue.id, dispatch);
 
       setIssues((previous) =>
         previous.map((item) =>
@@ -264,7 +348,12 @@ export function AdminDashboardPage() {
         ),
       );
 
-      setActionMessage(`Technician assigned to ${issue.title}.`);
+      const technician = technicians.find(
+        (item) => item.technicianId === dispatch.technicianId,
+      );
+      setActionMessage(
+        `Assigned ${technician?.name ?? dispatch.technicianId} to ${issue.title}.`,
+      );
     } catch (error) {
       setActionError(
         getErrorMessage(error, 'Could not assign the technician.'),
@@ -340,6 +429,98 @@ export function AdminDashboardPage() {
           <span>Resolved</span>
           <strong>{resolvedCount}</strong>
         </article>
+      </section>
+
+      <section className="card stack">
+        <div>
+          <h2>Create a technician account</h2>
+          <p className="muted">
+            Technician accounts created here receive a generated ID and can be
+            selected for dispatch.
+          </p>
+        </div>
+
+        {technicianError && (
+          <div className="alert-error" role="alert">
+            {technicianError}
+          </div>
+        )}
+
+        <form className="stack" onSubmit={handleCreateTechnician}>
+          <div className="grid-2">
+            <label className="field">
+              <span>Name</span>
+              <input
+                autoComplete="name"
+                required
+                value={technicianForm.name}
+                onChange={(event) =>
+                  setTechnicianForm((previous) => ({
+                    ...previous,
+                    name: event.target.value,
+                  }))
+                }
+              />
+            </label>
+            <label className="field">
+              <span>Email</span>
+              <input
+                type="email"
+                autoComplete="email"
+                required
+                value={technicianForm.email}
+                onChange={(event) =>
+                  setTechnicianForm((previous) => ({
+                    ...previous,
+                    email: event.target.value,
+                  }))
+                }
+              />
+            </label>
+            <label className="field">
+              <span>Ward</span>
+              <input
+                required
+                value={technicianForm.ward}
+                onChange={(event) =>
+                  setTechnicianForm((previous) => ({
+                    ...previous,
+                    ward: event.target.value,
+                  }))
+                }
+              />
+            </label>
+            <label className="field">
+              <span>Temporary password (minimum 6 characters)</span>
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={6}
+                required
+                value={technicianForm.password}
+                onChange={(event) =>
+                  setTechnicianForm((previous) => ({
+                    ...previous,
+                    password: event.target.value,
+                  }))
+                }
+              />
+            </label>
+          </div>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={isCreatingTechnician}
+          >
+            <Plus size={16} />
+            {isCreatingTechnician ? 'Creating…' : 'Create technician'}
+          </button>
+        </form>
+
+        <p className="small-label">
+          {technicians.length} technician account
+          {technicians.length === 1 ? '' : 's'} available for assignment.
+        </p>
       </section>
 
       <section className="card admin-sla-panel">
@@ -463,6 +644,7 @@ export function AdminDashboardPage() {
           <div className="issue-grid">
             {filteredIssues.map((issue) => {
               const sla = getSlaInfo(issue);
+              const dispatch = getDispatchDraft(issue);
 
               return (
                 <article className="card admin-issue-card" key={issue.id}>
@@ -537,29 +719,91 @@ export function AdminDashboardPage() {
                     <label className="field">
                       <span>
                         <Users size={15} />
-                        Technician user ID
+                        Assign technician
                       </span>
 
-                      <input
-                        value={
-                          technicianDrafts[issue.id] ??
-                          issue.assignedTechId ??
-                          ''
-                        }
+                      <select
+                        required
+                        value={dispatch.technicianId}
                         onChange={(event) =>
-                          setTechnicianDrafts((previous) => ({
+                          setDispatchDrafts((previous) => ({
                             ...previous,
-                            [issue.id]: event.target.value,
+                            [issue.id]: {
+                              ...dispatch,
+                              technicianId: event.target.value,
+                            },
                           }))
                         }
-                        placeholder="Enter existing technician ID"
+                      >
+                        <option value="">Select a technician</option>
+                        {technicians.map((technician) => (
+                          <option
+                            key={technician.id}
+                            value={technician.technicianId}
+                          >
+                            {technician.name} · {technician.technicianId}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="field">
+                      <span>Dispatch date</span>
+                      <input
+                        type="date"
+                        required
+                        value={dispatch.date}
+                        onChange={(event) =>
+                          setDispatchDrafts((previous) => ({
+                            ...previous,
+                            [issue.id]: {
+                              ...dispatch,
+                              date: event.target.value,
+                            },
+                          }))
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Start time</span>
+                      <input
+                        type="time"
+                        required
+                        value={dispatch.startTime}
+                        onChange={(event) =>
+                          setDispatchDrafts((previous) => ({
+                            ...previous,
+                            [issue.id]: {
+                              ...dispatch,
+                              startTime: event.target.value,
+                            },
+                          }))
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>End time</span>
+                      <input
+                        type="time"
+                        required
+                        value={dispatch.endTime}
+                        onChange={(event) =>
+                          setDispatchDrafts((previous) => ({
+                            ...previous,
+                            [issue.id]: {
+                              ...dispatch,
+                              endTime: event.target.value,
+                            },
+                          }))
+                        }
                       />
                     </label>
 
                     <button
                       type="button"
                       className="btn btn-outline btn-sm"
-                      disabled={savingIssueId === issue.id}
+                      disabled={
+                        savingIssueId === issue.id || technicians.length === 0
+                      }
                       onClick={() => handleTechnicianAssignment(issue)}
                     >
                       {savingIssueId === issue.id ? 'Saving…' : 'Assign'}
@@ -568,7 +812,11 @@ export function AdminDashboardPage() {
 
                   {issue.assignedTechId && (
                     <p className="small-label">
-                      Currently assigned ID: {issue.assignedTechId}
+                      Currently assigned:{' '}
+                      {issue.assignedTech?.name ?? issue.assignedTechId}
+                      {issue.assignedTech?.technicianId
+                        ? ` (${issue.assignedTech.technicianId})`
+                        : ''}
                     </p>
                   )}
                 </article>
@@ -580,9 +828,7 @@ export function AdminDashboardPage() {
 
       <footer className="small-label admin-dashboard-note">
         <Users size={15} />
-        Technician IDs must belong to existing users with the TECHNICIAN role.
-        The current API does not provide a technician directory or dispatch
-        availability calendar.
+        Assignments create a dispatch slot and an audit log entry.
       </footer>
     </main>
   );

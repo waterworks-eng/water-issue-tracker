@@ -1,69 +1,46 @@
 # Deployment Guide
 
-## 1. Project Overview
+## Live URLs
 
-The Community Water & Infrastructure Issue Tracker is a full-stack application aligned with UN Sustainable Development Goals 6 (Clean Water and Sanitation) and 11 (Sustainable Cities and Communities).
+- **Frontend:** [https://water-issue-tracker-web-vukf.onrender.com](https://water-issue-tracker-web-vukf.onrender.com)
+- **Backend API:** [https://water-issue-tracker-api.onrender.com](https://water-issue-tracker-api.onrender.com)
 
-The application consists of:
+Open the frontend URL to use the application. The API root returns `Hello World!`; protected endpoints require authentication.
 
-- **Frontend:** React
-- **Backend:** NestJS
-- **Database:** PostgreSQL
-- **ORM:** Prisma
-- **Authentication:** JWT and role-based access control
+## Render Blueprint
 
-## 2. Deployment Architecture
+The root `render.yaml` configures the API, frontend static site, and PostgreSQL database.
 
-The application will be deployed as two services:
+1. In Render, create or open the Blueprint connected to `waterworks-eng/water-issue-tracker` and the deployment branch.
+2. Confirm all three resources are present: `water-issue-tracker-api`, `water-issue-tracker-web`, and `water-issue-tracker-db`.
+3. Ensure the API's `DATABASE_URL` references the managed database, `JWT_SECRET` is set, and `WEB_ORIGINS` exactly matches the deployed frontend origin.
+4. Ensure the frontend has `VITE_API_URL` set to the API's public URL and `VITE_USE_MOCKS=false`.
+5. Apply/sync the Blueprint and wait for the API and frontend to report **Live**.
+6. Open the frontend, register a citizen, and verify issue creation. An administrator can create technician accounts and assign dispatch slots from the admin dashboard.
 
-- **API:** NestJS backend
-- **Client:** React frontend
+The API start command applies Prisma migrations before starting NestJS. It does not execute `seed.ts`; demo seed data is for local development only.
 
-The backend will connect to a production PostgreSQL database.
+## Environment Variables
 
-## 3. Backend Deployment
+### API service
 
-**Hosting provider:** To be confirmed
+- `DATABASE_URL`: Render-managed PostgreSQL connection string.
+- `JWT_SECRET`: unique secret; do not commit or share its value.
+- `WEB_ORIGINS`: exact frontend origin, without a trailing slash.
+- `NODE_ENV=production`.
 
-Deployment steps:
-1. Configure the production database.
-2. Set the required environment variables.
-3. Install backend dependencies.
-4. Generate the Prisma Client.
-5. Apply database migrations.
-6. Build the NestJS application.
-7. Start the production server.
-8. Verify the API endpoints.
+### Frontend static site
 
-Required environment variables will be documented in `api/.env.example`.
+- `VITE_API_URL`: public API base URL.
+- `VITE_USE_MOCKS=false`.
+- `VITE_ENABLE_DEMO_LOGIN=false`.
 
-## 4. Frontend Deployment
+Frontend `VITE_` variables are embedded into the public build. Never place secrets in them.
 
-**Hosting provider:** To be confirmed
+## Deployment and Testing Notes
 
-Deployment steps:
-1. Install frontend dependencies.
-2. Configure the production API URL.
-3. Build the React application.
-4. Deploy the generated production files.
-5. Verify frontend-to-backend communication.
-
-## 5. Production URLs
-
-- **Frontend:** Pending deployment
-- **Backend API:** Pending deployment
-
-## 6. Deployment Issues and Resolutions
-
-Deployment issues and their resolutions will be documented here as they arise.
-
-## 7. Final Verification
-
-The team will verify:
-- User registration and login.
-- Role-based access.
-- Citizen issue reporting.
-- Administrator triage and dispatch.
-- Technician status updates.
-- Issue resolution and citizen tracking.
-- Production database connectivity.
+- After changing the Blueprint or service environment variables, redeploy the relevant service. Frontend variables require a new static-site build.
+- The API may sleep on a free plan, and free Render PostgreSQL databases have limited retention. Confirm current plan limits in Render before relying on the service for persistent data.
+- Do not seed demo accounts into a public or production database.
+- Use a separate test database for automated integration tests; never point tests at the production `DATABASE_URL`.
+- Verify that both service URLs above still match the Render dashboard if the services are renamed or recreated.

@@ -124,7 +124,10 @@ export function IssueDetailPage() {
             </div>
           </div>
 
-          {issue.status === 'RESOLVED' && user?.role === 'CITIZEN' && !existingRating && (
+          {issue.status === 'RESOLVED' &&
+            issue.reporterId === user?.id &&
+            user.role === 'CITIZEN' &&
+            !existingRating && (
             <form onSubmit={handleRate} className="rating-box stack">
               {rateError && <div className="alert-error" role="alert">{rateError}</div>}
               <h3>

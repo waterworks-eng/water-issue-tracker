@@ -1,6 +1,6 @@
 // api/src/issues/dto/update-issue.dto.ts
 import { IsEnum, IsOptional, IsString } from 'class-validator';
-import { IssueStatus, Severity } from '@prisma/client';
+import { Severity } from '@prisma/client';
 
 export class UpdateIssueDto {
   @IsOptional()
@@ -15,11 +15,4 @@ export class UpdateIssueDto {
   @IsEnum(Severity)
   severity?: Severity;
 
-  @IsOptional()
-  @IsEnum(IssueStatus)
-  status?: IssueStatus;
-
-  @IsOptional()
-  @IsString()
-  assignedTechId?: string;
 }
